@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krea</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Krea">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151513" media="(prefers-color-scheme: dark)">
+<meta name="claude:search" content="Ein tägliches Minispiel mit einem kleinen Haustier, das man mit Kreatin füttert. Danach folgen drei Schätzfragen und eine Länderflagge, und es gibt ein Sammelobjekt in sechs Seltenheitsstufen.">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1c1b19;--mute:#6b675f;--line:#e2ded5;--acc:#2f7d5b;--on:#fff;--t0:#85827b;--t1:#3c8d3f;--t2:#2873c9;--t3:#8a45c4;--t4:#c87d0a;--t5:#d0324b}
+@media (prefers-color-scheme:dark){:root{--bg:#151513;--card:#201f1d;--ink:#eeebe4;--mute:#a19d94;--line:#34322e;--acc:#57b58a;--on:#08150f;--t0:#a5a29a;--t1:#67bd6a;--t2:#62a5ee;--t3:#b67be6;--t4:#eda83a;--t5:#f2657a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px;text-align:center}
+.mute{color:var(--mute);font-size:14px}
+button,input{font:inherit;border-radius:12px;border:1px solid var(--line);padding:12px 14px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600;width:100%;margin-top:10px}
+input{width:100%;text-align:center;font-size:18px}
+.flag{width:100%;max-width:260px;aspect-ratio:4/3;border:1px solid var(--line);border-radius:6px;display:block;margin:8px auto 14px}
+.big{font-size:64px;line-height:1.2}
+.tier{font-weight:700;font-size:20px}
+.pop{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{border:2px solid var(--line);border-radius:12px;padding:8px 4px;font-size:12px;min-height:92px}
+.slot span{font-size:30px;display:block}
+.hidden span{filter:brightness(0) opacity(.25)}
+#scoop{font-size:56px;touch-action:none;display:inline-block;cursor:grab;user-select:none;position:relative;z-index:2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div id="app"><div class="card mute">Krea wacht auf …</div></div>
+<p class="mute" id="note" style="text-align:center"></p>
+<div style="text-align:center"><button id="albumBtn">Album</button></div>
+</main>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();</script>
+</body>
+</html>
