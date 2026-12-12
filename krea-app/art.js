@@ -11,6 +11,18 @@ function seeded(text) {
   };
 }
 
+/* dicke Zigarre im Mundwinkel, mit Glut und Rauch */
+function cigar(mood) {
+  const puffs = [0, 1, 2, 3].map((i) => `<circle class="puff" style="animation-delay:${i * 0.8}s" cx="196" cy="170" r="${6 + i}" fill="#e9e4da"/>`).join("");
+  return `<g transform="translate(131 165) rotate(${mood === "sleep" ? 22 : 9})">
+    <rect x="0" y="-8" width="56" height="17" rx="6" fill="#7a4522" stroke="#2a1406" stroke-width="2.5"/>
+    <path d="M8 -6q10 8 8 13M26 -7q10 8 8 14M44 -7q6 7 4 14" stroke="#4d2810" stroke-width="1.5" fill="none"/>
+    <path d="M4 -4H50" stroke="#b0713f" stroke-width="2" stroke-linecap="round"/>
+    <rect x="12" y="-8.5" width="11" height="18" fill="#a3161c" stroke="#e8bc58" stroke-width="2"/><circle cx="17.5" cy="0.5" r="3" fill="#e8bc58"/>
+    <rect x="54" y="-8" width="9" height="17" rx="3" fill="#b9b3ab" stroke="#2a1406" stroke-width="1.5"/>
+    <ellipse class="ember" cx="64" cy="0.5" rx="4.5" ry="7.5" fill="#ff7a1a"/></g>${puffs}`;
+}
+
 function kreaSVG(mood, streak = 0, id = "krea") {
   const stage = streak >= 100 ? 3 : streak >= 30 ? 2 : streak >= 7 ? 1 : 0;
   const w = [10, 15, 21, 28][stage];
@@ -52,6 +64,7 @@ function kreaSVG(mood, streak = 0, id = "krea") {
   <path d="M70 150q6 -40 36 -58" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>
   <ellipse cx="84" cy="158" rx="11" ry="7" fill="#e58a72" opacity=".5"/><ellipse cx="156" cy="158" rx="11" ry="7" fill="#e58a72" opacity=".5"/>
   ${eye(98)}${eye(142)}${mouth}
+  ${cigar(mood)}
   <path d="M66 180Q120 196 174 180L150 196L122 216L94 197Z" fill="url(#${id}scarf)" stroke="#4a0d0a" stroke-width="2" stroke-linejoin="round"/>
   <path d="M72 183Q120 198 168 183" stroke="#f1c9a0" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/>
   <g fill="#f1c9a0" opacity=".85"><circle cx="107" cy="196" r="2"/><circle cx="122" cy="203" r="2"/><circle cx="137" cy="196" r="2"/></g>

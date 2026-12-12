@@ -88,6 +88,10 @@ h3[class]{color:#f0d59a}
 .story{text-align:left;border-top:1.5px dashed #7a4a22aa;margin-top:8px}
 .story p{margin:10px 2px}
 [data-item],.medal[role]{cursor:pointer}
+.puff{opacity:0;transform-box:fill-box;transform-origin:center;animation:puff 3.2s linear infinite}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.75}100%{opacity:0;transform:translate(14px,-92px) scale(2)}}
+.ember{animation:ember 1.6s ease-in-out infinite}
+@keyframes ember{50%{fill:#ffd23a}}
 </style>
 </head>
 <body>
