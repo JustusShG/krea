@@ -133,3 +133,56 @@ function kreaDay(date, streak, tier) {
     next: streak >= 100 ? null : (streak >= 30 ? 100 : streak >= 7 ? 30 : 7) - streak,
   };
 }
+
+/* ---------- Rahmen ---------- */
+const FRAMES = [
+  { from: 0, name: "Rohes Holz", c: ["#9b6a3c", "#6b4222", "#3d2210"] },
+  { from: 3, name: "Poliertes Nussholz", c: ["#a85f32", "#63300f", "#2c1206"], corner: "#6d6f73" },
+  { from: 7, name: "Kupfer", c: ["#ffc59a", "#b8673a", "#5e2c14"], corner: "#d98b57", beads: "#ffd3b0" },
+  { from: 14, name: "Silber", c: ["#ffffff", "#aeb8c2", "#4f5964"], corner: "#dfe6ee", beads: "#ffffff", scroll: true },
+  { from: 30, name: "Gold", c: ["#fff3b0", "#d9a520", "#6e4a06"], corner: "#ffd44d", beads: "#fff0a8", scroll: true },
+  { from: 60, name: "Gold mit Rubinen", c: ["#fff3b0", "#d9a520", "#6e4a06"], corner: "#ffd44d", beads: "#fff0a8", scroll: true, gem: "#d3122e" },
+  { from: 100, name: "Diamantrahmen", c: ["#ffffff", "#f3cf5a", "#7a5608"], corner: "#fff1a8", beads: "#e9fbff", scroll: true, gem: "#8fe9ff", shine: true },
+];
+const frameIndex = (streak) => FRAMES.reduce((best, f, i) => (streak >= f.from ? i : best), 0);
+
+function frameSVG(streak) {
+  const i = frameIndex(streak), f = FRAMES[i], id = "fr" + i;
+  const ring = "M0 0H400V300H0ZM24 24V276H376V24Z";
+  let deco = "";
+  if (i < 2) for (let k = 0; k < 9; k++) deco += `<path d="M${20 + k * 42} ${6 + (k % 3) * 4}q18 3 34 0M${28 + k * 40} ${284 + (k % 2) * 6}q16 -3 30 0" stroke="${f.c[2]}" stroke-width="1.5" fill="none" opacity=".8"/>`;
+  if (f.beads) {
+    for (let x = 52; x <= 348; x += 18) deco += `<circle cx="${x}" cy="12" r="3.6" fill="${f.beads}" stroke="${f.c[2]}"/><circle cx="${x}" cy="288" r="3.6" fill="${f.beads}" stroke="${f.c[2]}"/>`;
+    for (let y = 52; y <= 248; y += 18) deco += `<circle cx="12" cy="${y}" r="3.6" fill="${f.beads}" stroke="${f.c[2]}"/><circle cx="388" cy="${y}" r="3.6" fill="${f.beads}" stroke="${f.c[2]}"/>`;
+  }
+  const gem = (x, y, r) => `<g transform="translate(${x} ${y})"><path d="M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z" fill="${f.gem}" stroke="#3b200f" stroke-width="1.5"/><path d="M0 ${-r}L${r * 0.4} 0L0 ${r * 0.3}L${-r * 0.4} 0Z" fill="#fff" opacity=".65"/></g>`;
+  if (f.corner) for (const [x, y, sx, sy] of [[0, 0, 1, 1], [400, 0, -1, 1], [0, 300, 1, -1], [400, 300, -1, -1]]) {
+    deco += `<g transform="translate(${x} ${y}) scale(${sx} ${sy})"><path d="M0 0H66Q58 14 42 16Q50 28 34 30Q30 30 30 34Q28 50 16 42Q14 58 0 66Z" fill="${f.corner}" stroke="${f.c[2]}" stroke-width="2"/>
+      ${f.scroll ? `<path d="M34 8q22 -4 30 6q-2 10 -12 6M8 34q-4 22 6 30q10 -2 6 -12" stroke="${f.c[2]}" stroke-width="2" fill="none" stroke-linecap="round"/>` : ""}
+      <circle cx="14" cy="14" r="6" fill="${f.c[0]}" stroke="${f.c[2]}" stroke-width="2"/></g>`;
+    if (f.gem) deco += gem(x + sx * 17, y + sy * 17, 11);
+  }
+  if (f.gem) deco += gem(200, 13, 14) + gem(200, 287, 14) + gem(12, 150, 11) + gem(388, 150, 11);
+  if (i >= 4) deco += `<path d="M172 0Q200 -2 228 0L214 25L200 18L186 25Z" fill="${f.corner}" stroke="${f.c[2]}" stroke-width="2"/><path d="M200 2l3.500 7h7.500l-6 5l2 8l-7-4.500l-7 4.500l2-8l-6-5h7.500z" fill="#fff6c8" stroke="${f.c[2]}"/>`;
+  return `<svg class="frame ${f.shine ? "shine" : ""}" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f.c[0]}"/><stop offset=".3" stop-color="${f.c[1]}"/><stop offset=".5" stop-color="${f.c[0]}"/><stop offset=".72" stop-color="${f.c[1]}"/><stop offset="1" stop-color="${f.c[2]}"/></linearGradient></defs>
+    <path d="${ring}" fill="url(#${id})" fill-rule="evenodd"/>
+    <rect x="1.500" y="1.500" width="397" height="297" fill="none" stroke="${f.c[2]}" stroke-width="3"/>
+    <rect x="21" y="21" width="358" height="258" fill="none" stroke="${f.c[0]}" stroke-width="2"/>
+    <rect x="24" y="24" width="352" height="252" fill="none" stroke="#1d0f05" stroke-width="3"/>
+    ${deco}</svg>`;
+}
+
+/* Steckbrief: schwere Planken, Eisenbeschläge, Seil und Einschusslöcher */
+function flagFrameSVG() {
+  const plank = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#plank)" stroke="#1d0f05" stroke-width="3"/>`;
+  const nail = (x, y) => `<circle cx="${x}" cy="${y}" r="6" fill="#8b8d90" stroke="#232425" stroke-width="2"/><circle cx="${x - 2}" cy="${y - 2}" r="1.800" fill="#fff" opacity=".7"/>`;
+  const hole = (x, y) => `<path d="M${x} ${y - 9}l3 5l7 -2l-3 7l5 4l-7 2l1 8l-6 -5l-6 5l1 -8l-6 -2l5 -5l-3 -7l6 3z" fill="#c9a777"/><circle cx="${x}" cy="${y}" r="4.500" fill="#120a04"/>`;
+  return `<svg class="frame" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="plank" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d5531"/><stop offset=".5" stop-color="#4f3019"/><stop offset="1" stop-color="#2e1a0c"/></linearGradient></defs>
+    ${plank(0, 2, 400, 26)}${plank(0, 272, 400, 26)}${plank(4, 0, 26, 300)}${plank(370, 0, 26, 300)}
+    <rect x="31" y="29" width="338" height="242" fill="none" stroke="#c9a15f" stroke-width="7" stroke-dasharray="9 4"/>
+    <rect x="31" y="29" width="338" height="242" fill="none" stroke="#6b4a20" stroke-width="2" stroke-dasharray="2 11"/>
+    ${[[0, 0], [356, 0], [0, 256], [356, 256]].map(([x, y]) => `<rect x="${x}" y="${y}" width="44" height="44" rx="5" fill="#3f4144" stroke="#141516" stroke-width="3"/>${nail(x + 12, y + 12)}${nail(x + 32, y + 32)}`).join("")}
+    ${hole(96, 15)}${hole(385, 112)}${hole(290, 286)}</svg>`;
+}
