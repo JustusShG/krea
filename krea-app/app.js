@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s);
 const app = $("#app");
 const KEY = "krea-save-v1";
 const fresh = () => ({ updated: 0, streak: 0, lastFed: null, pity: 0, inv: {}, flags: {}, seen: {}, day: null });
-let S = fresh(), countries, flags, questions, view = "game";
+let S = fresh(), countries, flags, questions, view = "game", detail = null, albumScroll = 0;
 
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -23,8 +23,9 @@ const today = () => dayKey();
 const liveStreak = () => (S.lastFed === today() || S.lastFed === addDays(today(), -1) ? S.streak : 0);
 
 function render() {
-  $("#albumBtn").textContent = view === "album" ? "Zurück" : "Album";
+  $("#albumBtn").textContent = view === "game" ? "Album" : "Zum Spiel";
   if (view === "album") return renderAlbum();
+  if (view === "detail") return renderDetail();
   if (!S.day || S.day.date !== today()) return renderFeed();
   const d = S.day;
   if (d.step < 3) return renderQuestion();
@@ -191,11 +192,13 @@ function renderItem(animate) {
   }
   app.innerHTML = `<div class="card find t${t} ${animate ? "enter" : ""}">
     <div class="tier">${TIERS[t]}</div>
-    <div class="medal"><div class="rays"></div><div class="coin"><span>${icon}</span></div><div class="sparks">${sparks}</div></div>
+    <div class="medal" id="medal" role="button" tabindex="0" aria-label="Beschreibung lesen"><div class="rays"></div><div class="coin"><span>${icon}</span></div><div class="sparks">${sparks}</div></div>
     <h2>${esc(name)}</h2>
     <p class="mute">${GAMES[game]} · ${it.isNew ? "Neu in deinem Album" : "Jetzt x" + it.count}</p>
     <p class="mute">Glück heute: ${it.luck} von 100</p>
+    <button id="read" style="margin-top:6px">Beschreibung lesen</button>
     <button class="primary" id="next">Weiter</button></div>`;
+  $("#read").onclick = $("#medal").onclick = () => openDetail(name, "game");
   $("#next").onclick = () => { d.diary = true; save(); renderDiary(); window.scrollTo(0, 0); };
 }
 
@@ -220,14 +223,42 @@ function renderAlbum() {
   app.innerHTML = `<div class="card"><h2>${have} von ${ITEMS.flat().length} Funden</h2><p class="mute">Flaggen schon gewusst: ${known} von ${countries.length}</p></div>` +
     ITEMS.map((row, t) => `<h3 class="t${t}">${TIERS[t]} · ${row.filter((r) => S.inv[r[1]]).length}/${row.length}</h3><div class="grid">` + row.map(([, name, icon]) => {
       const n = S.inv[name];
-      return `<div class="slot t${t} ${n ? "" : "hidden"}"><span>${icon}</span>${n ? esc(name) + (n > 1 ? " x" + n : "") : "???"}</div>`;
+      return `<div class="slot t${t} ${n ? "" : "hidden"}" ${n ? `data-item="${esc(name)}" role="button" tabindex="0"` : ""}><span>${icon}</span>${n ? esc(name) + (n > 1 ? " x" + n : "") : "???"}</div>`;
     }).join("") + "</div>").join("");
+  app.querySelectorAll("[data-item]").forEach((el) => (el.onclick = () => openDetail(el.dataset.item, "album")));
+}
+
+let detailBack = "album";
+function openDetail(name, from) {
+  if (from === "album") albumScroll = window.scrollY;
+  detail = name;
+  detailBack = from;
+  view = "detail";
+  render();
+  window.scrollTo(0, 0);
+}
+
+function renderDetail() {
+  const t = ITEMS.findIndex((row) => row.some((r) => r[1] === detail));
+  const [game, name, icon] = ITEMS[t].find((r) => r[1] === detail);
+  app.innerHTML = `<div class="card find t${t}"><div class="tier">${TIERS[t]}</div>
+    <div class="medal">${t >= 4 ? '<div class="rays"></div>' : ""}<div class="coin"><span>${icon}</span></div></div>
+    <h2>${esc(name)}</h2><p class="mute">${GAMES[game]} · ${S.inv[name] || 1}x gefunden</p>
+    <div class="story">${TEXTS[name].split("\n\n").map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+    <button class="primary" id="done">Zurück</button></div>`;
+  $("#done").onclick = closeDetail;
+}
+
+function closeDetail() {
+  view = detailBack;
+  render();
+  window.scrollTo(0, view === "album" ? albumScroll : 0);
 }
 
 const SCOOP = `<svg viewBox="0 0 110 70" width="120" aria-hidden="true"><path d="M52 40L104 14" stroke="#3b200f" stroke-width="13" stroke-linecap="round"/><path d="M52 40L104 14" stroke="#9a6436" stroke-width="8" stroke-linecap="round"/><path d="M6 36Q10 66 34 66T62 36Z" fill="#8d959b" stroke="#3b4045" stroke-width="2.5"/><ellipse cx="34" cy="36" rx="28" ry="9" fill="#c3cacf" stroke="#3b4045" stroke-width="2.5"/><path d="M11 35Q20 12 34 18Q50 10 57 35Q34 46 11 35Z" fill="#fbf6ea" stroke="#b7a586" stroke-width="1.5"/></svg>`;
 const CHEST = `<svg viewBox="0 0 200 160" width="210" aria-hidden="true"><ellipse cx="100" cy="148" rx="84" ry="9" fill="#000" opacity=".3"/><path d="M26 68Q28 24 100 24T174 68Z" fill="#8a532a" stroke="#2a1608" stroke-width="4"/><rect x="26" y="68" width="148" height="76" rx="6" fill="#6e4123" stroke="#2a1608" stroke-width="4"/><path d="M28 92H172M28 118H172" stroke="#3b200f" stroke-width="3"/><g fill="#4a4a4c" stroke="#1d1d1f" stroke-width="2"><path d="M48 33h15v111H48zM137 33h15v111h-15z"/><path d="M24 64h152v11H24z"/></g><rect x="86" y="62" width="28" height="34" rx="5" fill="#e8bc58" stroke="#7a5410" stroke-width="3"/><circle cx="100" cy="75" r="5" fill="#3b200f"/><path d="M100 77v9" stroke="#3b200f" stroke-width="4"/><g fill="#d8d8d8"><circle cx="55" cy="44" r="2.5"/><circle cx="55" cy="132" r="2.5"/><circle cx="144" cy="44" r="2.5"/><circle cx="144" cy="132" r="2.5"/></g></svg>`;
 
-$("#albumBtn").onclick = () => { if (!countries) return; view = view === "album" ? "game" : "album"; render(); };
+$("#albumBtn").onclick = () => { if (!countries) return; view = view === "game" ? "album" : "game"; render(); };
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && countries && S.day && S.day.date !== today()) render();
 });
