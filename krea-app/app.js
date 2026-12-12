@@ -19,16 +19,6 @@ async function load() {
   try { const l = JSON.parse(localStorage.getItem(KEY)); if (l) S = { ...fresh(), ...l }; } catch (e) {}
 }
 
-function krea(mood) {
-  const eyes = mood === "sleep"
-    ? '<path d="M70 92q10 8 20 0M115 92q10 8 20 0" stroke="#22302a" stroke-width="4" fill="none" stroke-linecap="round"/>'
-    : '<circle cx="80" cy="90" r="8" fill="#22302a"/><circle cx="125" cy="90" r="8" fill="#22302a"/><circle cx="83" cy="87" r="2.5" fill="#fff"/><circle cx="128" cy="87" r="2.5" fill="#fff"/>';
-  const mouth = mood === "happy" ? '<path d="M82 112q20 28 42 0z" fill="#22302a"/>' : '<ellipse cx="103" cy="119" rx="14" ry="10" fill="#22302a"/>';
-  return `<svg id="krea" viewBox="0 0 200 180" width="190" role="img" aria-label="Krea, ein weißer Pulverklecks">
-  <path d="M30 150C10 115 45 95 52 68C62 30 92 45 103 22C118 45 150 38 154 75C160 100 195 118 172 150C160 170 45 170 30 150Z" fill="#fbfaf6" stroke="#9aa59f" stroke-width="3"/>
-  ${eyes}${mouth}<circle cx="62" cy="108" r="8" fill="#f2a9a0" opacity=".7"/><circle cx="145" cy="108" r="8" fill="#f2a9a0" opacity=".7"/></svg>`;
-}
-
 const today = () => dayKey();
 const liveStreak = () => (S.lastFed === today() || S.lastFed === addDays(today(), -1) ? S.streak : 0);
 
@@ -44,10 +34,11 @@ function render() {
 
 function renderFeed() {
   const s = liveStreak(), missed = S.lastFed && s === 0;
-  app.innerHTML = `<div class="card">${krea(missed ? "sleep" : "idle")}
+  const sc = kreaDay(today(), s, 0).kind;
+  app.innerHTML = `<div class="card">${stage(sc, missed ? "sleep" : "hungry", s)}
     <h2>${missed ? "Krea ist ganz verschlafen" : "Krea hat Hunger"}</h2>
     <p class="mute">Streak: ${s} ${s === 1 ? "Tag" : "Tage"}. Erst selbst dein Kreatin nehmen, dann den Löffel in Kreas Mund ziehen.</p>
-    <div id="scoop" role="button" tabindex="0" aria-label="Messlöffel füttern">🥄</div></div>`;
+    <div id="scoop" role="button" tabindex="0" aria-label="Messlöffel füttern">${SCOOP}</div></div>`;
   const el = $("#scoop");
   let start = null;
   el.onpointerdown = (e) => { start = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); };
@@ -119,7 +110,7 @@ function tryList(target) {
 function renderFlag(msg = "") {
   const d = S.day, target = byCode(d.flag), left = 3 - d.tries.length;
   app.innerHTML = `<div class="card">${progress("Flagge des Tages")}
-    <img class="flag" alt="Gesuchte Flagge" src="${flagURL(d.flag)}">
+    <div class="poster"><div class="wanted">Gesucht</div><img class="flag" alt="Gesuchte Flagge" src="${flagURL(d.flag)}"><div class="reward">Belohnung: bis zu 15 Glück</div></div>
     ${tryList(target)}
     <form id="f"><input id="in" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Welches Land?" aria-label="Land">
     <p class="mute" id="msg">${esc(msg)}</p><button class="primary">Raten (${left} ${left === 1 ? "Versuch" : "Versuche"}, ${[5, 10, 15][left - 1]} Glück)</button></form>
@@ -167,23 +158,74 @@ function draw() {
   d.item = { tier, idx, luck: l, isNew: S.inv[name] === 1, count: S.inv[name] };
 }
 
-function renderResult(animate) {
-  const d = S.day, it = d.item, [game, name, icon] = ITEMS[it.tier][it.idx], c = `var(--t${it.tier})`;
-  app.innerHTML = `<div class="card" style="border:3px solid ${c}">${krea("happy")}
-    <div class="big ${animate ? "pop" : ""}">${icon}</div>
-    <div class="tier" style="color:${c}">${TIERS[it.tier]}</div><h2>${esc(name)}</h2>
+function stage(kind, mood, streak) {
+  return `<div class="stage">${sceneSVG(kind, today())}${kreaSVG(mood, streak)}</div>`;
+}
+
+function renderResult() {
+  const d = S.day;
+  if (d.diary) return renderDiary();
+  if (d.revealed) return renderItem(false);
+  app.innerHTML = `<div class="card"><h2>Krea hat etwas gefunden</h2>
+    <button id="chest" class="chest" aria-label="Kiste öffnen">${CHEST}</button>
+    <p class="mute">Tippe auf die Kiste</p></div>`;
+  $("#chest").onclick = () => {
+    const chest = $("#chest");
+    chest.onclick = null;
+    chest.classList.add("shake", "glow" + d.item.tier);
+    if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+    setTimeout(() => {
+      d.revealed = true;
+      save();
+      if (view === "game") renderItem(true);
+    }, 1100 + d.item.tier * 250);
+  };
+}
+
+function renderItem(animate) {
+  const d = S.day, it = d.item, [game, name, icon] = ITEMS[it.tier][it.idx], t = it.tier;
+  let sparks = "";
+  if (animate) for (let i = 0; i < 10 + t * 14; i++) {
+    const ang = Math.random() * 6.283, far = 70 + Math.random() * 130;
+    sparks += `<i style="--x:${Math.round(Math.cos(ang) * far)}px;--y:${Math.round(Math.sin(ang) * far)}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s"></i>`;
+  }
+  app.innerHTML = `<div class="card find t${t} ${animate ? "enter" : ""}">
+    <div class="tier">${TIERS[t]}</div>
+    <div class="medal"><div class="rays"></div><div class="coin"><span>${icon}</span></div><div class="sparks">${sparks}</div></div>
+    <h2>${esc(name)}</h2>
     <p class="mute">${GAMES[game]} · ${it.isNew ? "Neu in deinem Album" : "Jetzt x" + it.count}</p>
-    <p class="mute">Glück heute: ${it.luck} von 100 · Streak: ${S.streak}<br>Morgen wartet Krea wieder auf dich.</p></div>`;
+    <p class="mute">Glück heute: ${it.luck} von 100</p>
+    <button class="primary" id="next">Weiter</button></div>`;
+  $("#next").onclick = () => { d.diary = true; save(); renderDiary(); window.scrollTo(0, 0); };
+}
+
+function renderDiary() {
+  const d = S.day, k = kreaDay(d.date, S.streak, d.item.tier);
+  app.innerHTML = `<div class="card">${stage(k.kind, k.kind === "nacht" ? "idle" : "happy", S.streak)}
+    <h2>Kreas Tag</h2>
+    <dl class="diary">
+      <div><dt>Befinden</dt><dd>${k.mood}</dd></div>
+      <div><dt>Wetter</dt><dd>${k.weather}, ${k.temp} °C</dd></div>
+      <div><dt>Heute</dt><dd>Krea ${k.activity}.</dd></div>
+      <div><dt>Gedanken</dt><dd class="thought">„${k.thought}“</dd></div>
+      <div><dt>Statur</dt><dd>${k.condition}${k.next ? `<br><span class="mute">Nächste Stufe in ${k.next} ${k.next === 1 ? "Tag" : "Tagen"}</span>` : ""}</dd></div>
+    </dl>
+    <p class="streak">Streak: ${S.streak} ${S.streak === 1 ? "Tag" : "Tage"}</p>
+    <button id="back" style="margin-top:8px">Fund ansehen</button></div>`;
+  $("#back").onclick = () => { d.diary = false; save(); renderItem(false); };
 }
 
 function renderAlbum() {
   const have = Object.keys(S.inv).length, known = Object.values(S.flags).filter((f) => f.ok).length;
-  app.innerHTML = `<div class="card"><h2>${have} von ${ITEMS.flat().length} Objekten</h2><p class="mute">Flaggen schon gewusst: ${known} von ${countries.length}</p></div>` +
-    ITEMS.map((row, t) => `<h2 style="color:var(--t${t})">${TIERS[t]} · ${row.filter((r) => S.inv[r[1]]).length}/${row.length}</h2><div class="grid">` + row.map(([, name, icon]) => {
+  app.innerHTML = `<div class="card"><h2>${have} von ${ITEMS.flat().length} Funden</h2><p class="mute">Flaggen schon gewusst: ${known} von ${countries.length}</p></div>` +
+    ITEMS.map((row, t) => `<h3 class="t${t}">${TIERS[t]} · ${row.filter((r) => S.inv[r[1]]).length}/${row.length}</h3><div class="grid">` + row.map(([, name, icon]) => {
       const n = S.inv[name];
-      return `<div class="slot ${n ? "" : "hidden"}" style="${n ? `border-color:var(--t${t})` : ""}"><span>${icon}</span>${n ? esc(name) + (n > 1 ? " x" + n : "") : "???"}</div>`;
+      return `<div class="slot t${t} ${n ? "" : "hidden"}"><span>${icon}</span>${n ? esc(name) + (n > 1 ? " x" + n : "") : "???"}</div>`;
     }).join("") + "</div>").join("");
 }
+
+const SCOOP = `<svg viewBox="0 0 110 70" width="120" aria-hidden="true"><path d="M52 40L104 14" stroke="#3b200f" stroke-width="13" stroke-linecap="round"/><path d="M52 40L104 14" stroke="#9a6436" stroke-width="8" stroke-linecap="round"/><path d="M6 36Q10 66 34 66T62 36Z" fill="#8d959b" stroke="#3b4045" stroke-width="2.5"/><ellipse cx="34" cy="36" rx="28" ry="9" fill="#c3cacf" stroke="#3b4045" stroke-width="2.5"/><path d="M11 35Q20 12 34 18Q50 10 57 35Q34 46 11 35Z" fill="#fbf6ea" stroke="#b7a586" stroke-width="1.5"/></svg>`;
+const CHEST = `<svg viewBox="0 0 200 160" width="210" aria-hidden="true"><ellipse cx="100" cy="148" rx="84" ry="9" fill="#000" opacity=".3"/><path d="M26 68Q28 24 100 24T174 68Z" fill="#8a532a" stroke="#2a1608" stroke-width="4"/><rect x="26" y="68" width="148" height="76" rx="6" fill="#6e4123" stroke="#2a1608" stroke-width="4"/><path d="M28 92H172M28 118H172" stroke="#3b200f" stroke-width="3"/><g fill="#4a4a4c" stroke="#1d1d1f" stroke-width="2"><path d="M48 33h15v111H48zM137 33h15v111h-15z"/><path d="M24 64h152v11H24z"/></g><rect x="86" y="62" width="28" height="34" rx="5" fill="#e8bc58" stroke="#7a5410" stroke-width="3"/><circle cx="100" cy="75" r="5" fill="#3b200f"/><path d="M100 77v9" stroke="#3b200f" stroke-width="4"/><g fill="#d8d8d8"><circle cx="55" cy="44" r="2.5"/><circle cx="55" cy="132" r="2.5"/><circle cx="144" cy="44" r="2.5"/><circle cx="144" cy="132" r="2.5"/></g></svg>`;
 
 $("#albumBtn").onclick = () => { if (!countries) return; view = view === "album" ? "game" : "album"; render(); };
 document.addEventListener("visibilitychange", () => {
