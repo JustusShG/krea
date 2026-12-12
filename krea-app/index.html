@@ -37,15 +37,15 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #4a2a12}
 .primary{width:100%;margin-top:12px;font:400 19px Rye,serif;color:#fbeccb;background:linear-gradient(#a82e22,#741610);border-color:#3f0b07;box-shadow:0 4px 0 #3f0b07,inset 0 0 0 1.5px #e8bc5899}
 input{width:100%;text-align:center;font-size:19px;background:#fbf0d2;box-shadow:inset 0 2px 6px #6b402055}
 input::placeholder{color:#9a7b55;font-weight:500}
-.stage{position:relative;aspect-ratio:4/3;margin:0 -6px 6px;filter:drop-shadow(0 8px 9px #0008)}
-.stage .inner{position:absolute;left:6%;right:6%;top:8%;bottom:8%;overflow:hidden}
+.stage{position:relative;aspect-ratio:480/400;margin:-6px -16px 6px}
+.stage .inner{position:absolute;left:12.5%;right:12.5%;top:17.5%;bottom:15%;overflow:hidden}
 .stage .scene{position:absolute;inset:0;width:100%;height:100%}
 .stage .krea{position:absolute;left:11%;bottom:0;width:78%;transform-origin:50% 90%;animation:breathe 3.2s ease-in-out infinite}
-.frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.frame.shine{animation:shine 2.6s ease-in-out infinite}
-@keyframes shine{50%{filter:brightness(1.25) drop-shadow(0 0 9px #bdf3ff)}}
-.flagbox{position:relative;aspect-ratio:4/3;max-width:290px;margin:10px auto;filter:drop-shadow(0 7px 7px #0007)}
-.flagbox .flag{position:absolute;left:8.5%;top:10.5%;width:83%;height:79%;max-width:none;margin:0;border:0;object-fit:contain;background:#2e1a0c}
+.frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 7px 7px #0007)}
+.glint{transform-box:fill-box;transform-origin:center;animation:glint 2.4s ease-in-out infinite}
+@keyframes glint{0%,100%{transform:scale(.15);opacity:0}50%{transform:scale(1);opacity:1}}
+.flagbox{position:relative;aspect-ratio:480/390;margin:6px -10px}
+.flagbox .flag{position:absolute;left:13.75%;top:19.5%;width:72.5%;height:61%;max-width:none;margin:0;border:0;object-fit:contain;background:#2e1a0c}
 #closeBtn{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 10px);right:max(12px,calc(50% - 205px));width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;font:400 24px/1 Rye,serif;color:#fbeccb;background:radial-gradient(circle at 35% 30%,#b8382b,#6c1410);border:3px solid #e8bc58;box-shadow:0 4px 12px #000a}
 [hidden]{display:none!important}
 @keyframes breathe{50%{transform:scale(1.025,.975)}}
@@ -100,6 +100,7 @@ h3[class]{color:#f0d59a}
 </main>
 <script src="logic.js"></script>
 <script src="art.js"></script>
+<script src="frames.js"></script>
 <script src="texts.js"></script>
 <script src="app.js"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();</script>

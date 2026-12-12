@@ -211,7 +211,7 @@ function renderDiary() {
       <div><dt>Wetter</dt><dd>${k.weather}, ${k.temp} °C</dd></div>
       <div><dt>Heute</dt><dd>Krea ${k.activity}.</dd></div>
       <div><dt>Gedanken</dt><dd class="thought">„${k.thought}“</dd></div>
-      <div><dt>Rahmen</dt><dd>${FRAMES[frameIndex(S.streak)].name}${FRAMES[frameIndex(S.streak) + 1] ? `<br><span class="mute">${FRAMES[frameIndex(S.streak) + 1].name} ab ${FRAMES[frameIndex(S.streak) + 1].from} Tagen Streak</span>` : ""}</dd></div>
+      ${FRAME_STEPS[frameIndex(S.streak) + 1] ? `<div><dt>Rahmen</dt><dd>Der nächste wartet ab ${FRAME_STEPS[frameIndex(S.streak) + 1]} Tagen Streak.</dd></div>` : ""}
       <div><dt>Statur</dt><dd>${k.condition}${k.next ? `<br><span class="mute">Nächste Stufe in ${k.next} ${k.next === 1 ? "Tag" : "Tagen"}</span>` : ""}</dd></div>
     </dl>
     <p class="streak">Streak: ${S.streak} ${S.streak === 1 ? "Tag" : "Tage"}</p>
