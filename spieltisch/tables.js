@@ -35,20 +35,20 @@ const offset = (p, o) => p.map((q, i) => { const a = p[Math.max(0, i - 1)], b = 
 
 // Umrisse. Laufrichtung so, dass "quer > 0" nach außen zeigt.
 export const Z0 = .205;                       // Tischkante am Dealer
-// Maße. Quer steht der Tisch vor dir; hochkant (Handy) ist derselbe Pokertisch um 90 Grad gedreht,
-// der Blackjack-Halbmond ist dort länger gezogen. Beide passen ganz ins Bild.
+// Maße in Metern, quer (Rechner) und hochkant (Handy)
 export function layout(aspect, kind) {
   const tall = aspect < 1.12, poker = kind === 'poker', five = (f) => [-2, -1, 0, 1, 2].map(f);
   if (!tall) return poker
     ? { tall, W: 2.62, hw: 1.195, B: 1.365, fw: 2.6, fd: 1.34, spade: [.712, .098], bal: [.860, .178, .92], time: [.972, .041], figs: ['row', 1.056], cw: .156, ch: .108, cells: five((i) => ({ x: i * .182, z: 1.172, a: 0 })) }
     : { tall, W: 2.46, hw: 1.13, B: 1.62, ab: [1.13, 1.30], fw: 2.5, fd: 1.58, spade: [.700, .088], bal: [.822, .160, .74], time: [.916, .040], figs: ['sides', .770], band: { cz: -.08, R: 1.132, k: 1, half: .56 }, cw: .148, ch: .112, cells: five((i) => { const a = i * .182; return { x: Math.sin(a) * 1.440, z: -.08 + Math.cos(a) * 1.440, a }; }) };
-  if (poker) return { tall, W: 1.35, hw: .565, B: 2.40, fw: 1.3, fd: 2.40, spade: [.770, .125], bal: [.980, .215, .80], time: [1.135, .060], figs: ['grid', 1.375, 1], cw: .232, ch: .160, cells: [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1]].map(([i, j]) => ({ x: i * .258, z: 1.705 + j * .190, a: 0 })) };
-  return { tall, W: 1.35, hw: .565, B: 2.36, ab: [.565, .66], fw: 1.3, fd: 2.36, spade: [.735, .100], bal: [.905, .185, .80], time: [1.035, .054], figs: ['grid', 1.235, .86], band: { cz: .62, R: .90, k: .80, half: .40 }, cw: .200, ch: .142, cells: [[-1, 0], [0, 0], [1, 0], [-.52, 1], [.52, 1]].map(([i, j]) => { const a = i * .185, R = 1.215 + j * .172; return { x: Math.sin(a) * R, z: .62 + Math.cos(a) * R, a }; }) };
+  // Handy: dieselben klassischen Formen, im gleichen Verhältnis vergrößert. Die Seiten laufen aus dem Bild.
+  const three = (f) => [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1]].map(f);
+  if (poker) return { tall, W: 1.0, hw: 1.782, B: 1.92, fw: 3.8, fd: 1.90, spade: [.750, .120], bal: [.940, .220, .90], time: [1.092, .058], figs: ['grid', 1.290, 1], cw: .270, ch: .145, cells: three(([i, j]) => ({ x: i * .292, z: 1.543 + j * .163, a: 0 })) };
+  return { tall, W: 1.0, hw: 1.40, B: 1.95, ab: [1.394, 1.603], fw: 3.0, fd: 1.93, spade: [.708, .088], bal: [.850, .182, .90], time: [.964, .050], figs: ['grid', 1.112, .76], band: { cz: .348, R: 1.0, k: .85, half: .44 }, cw: .255, ch: .126, cells: three(([i, j]) => { const a = i * .226, q = 1.224 + j * .144; return { x: Math.sin(a) * q, z: .342 + Math.cos(a) * q, a }; }) };
 }
 function pokerLine(L) {
-  const { hw, B } = L, T0 = Z0 + .03, r = .565, p = [], gap = .455, half = [];
-  if (L.tall) { const zt = T0 + Math.sqrt(r * r - gap * gap), f0 = -Math.acos(gap / r); for (let i = 0; i <= 60; i++) { const t = f0 * (1 - i / 60); half.push([Math.cos(t) * r, zt + Math.sin(t) * r]); } for (let z = zt + .01; z < B - r; z += .01) half.push([hw, z]); }
-  else { for (let x = gap; x <= hw - r; x += .01) half.push([x, T0]); for (let i = 0; i <= 90; i++) { const t = -PI / 2 + i / 90 * PI / 2; half.push([hw - r + Math.cos(t) * r, T0 + r + Math.sin(t) * r]); } }
+  const { hw, B } = L, T0 = Z0 + .03, r = (B - T0) / 2, p = [], gap = .455, half = [];
+  { for (let x = gap; x <= hw - r; x += .01) half.push([x, T0]); for (let i = 0; i <= 90; i++) { const t = -PI / 2 + i / 90 * PI / 2; half.push([hw - r + Math.cos(t) * r, T0 + r + Math.sin(t) * r]); } }
   for (let i = 0; i <= 90; i++) { const t = i / 90 * PI / 2; half.push([hw - r + Math.cos(t) * r, B - r + Math.sin(t) * r]); }
   for (let x = hw - r - .01; x > 0; x -= .01) half.push([x, B]);
   half.forEach((q) => p.push(new V2(...q))); half.reverse().forEach((q) => p.push(new V2(-q[0], q[1]))); return p;
@@ -96,7 +96,7 @@ const seamAt = (t) => { const j = Math.round(t * 64) + 1; return PAD[j]; };
 
 let cloud = null;
 function printFelt(kind, line, slots, L) {         // Grundfarbe, Lichtabfall zum Rand und feiner Aufdruck
-  const S = L.tall ? 1500 : 1400, W = Math.round(L.fw * S), H = Math.round(L.fd * S), c = T.canvas(W, H), x = c.getContext('2d'), X = (v) => (v + L.fw / 2) * S, Y = (v) => (v - Z0 + .02) * S, poker = kind === 'poker';
+  const S = L.tall ? 1000 : 1400, W = Math.round(L.fw * S), H = Math.round(L.fd * S), c = T.canvas(W, H), x = c.getContext('2d'), X = (v) => (v + L.fw / 2) * S, Y = (v) => (v - Z0 + .02) * S, poker = kind === 'poker';
   if (!cloud) { cloud = T.canvas(256, 256); const q = cloud.getContext('2d'), im = q.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const k = 226 + 52 * T.fbm((i % 256) / 21.3, (i >> 8) / 21.3, 12, 4); im.data.set([k, k, k, 255], i * 4); } q.putImageData(im, 0, 0); }
   x.fillStyle = poker ? '#0d5643' : '#102c57'; x.fillRect(0, 0, W, H);
   x.globalCompositeOperation = 'multiply'; x.imageSmoothingQuality = 'high'; const cs = Math.min(W, H); for (let i = 0; i < W; i += cs) for (let j = 0; j < H; j += cs) x.drawImage(cloud, i, j, cs, cs); x.globalCompositeOperation = 'source-over';
@@ -108,8 +108,8 @@ function printFelt(kind, line, slots, L) {         // Grundfarbe, Lichtabfall zu
   x.lineWidth = .0020 * S;
   for (const s of L.cells) { x.save(); x.translate(X(s.x), Y(s.z)); x.rotate(-s.a); x.beginPath(); x.roundRect(-L.cw / 2 * S, -L.ch / 2 * S, L.cw * S, L.ch * S, .011 * S); x.stroke(); x.restore(); }
   if (L.band) {                                           // klassischer Aufdruck im Bogen
-    const { cz, R, k, half } = L.band, arc = (str, r, size, font, col, sp = 0) => {
-      const z = size * S / 40; x.save(); x.font = font; x.fillStyle = col; x.textAlign = 'center'; const w = [...str].map((q) => (x.measureText(q).width + sp) * z / S), all = w.reduce((p, q) => p + q, 0); let t = -all / 2;
+    const { cz, R, k, half } = L.band, arc = (str, r, size, font, col, sp = 0, mid) => {
+      const z = size * S / 40; x.save(); x.font = font; if (mid) r += x.measureText('H').actualBoundingBoxAscent * z / S / 2; /* Versalhöhe genau in die Kastenmitte */ x.fillStyle = col; x.textAlign = 'center'; const w = [...str].map((q) => (x.measureText(q).width + sp) * z / S), all = w.reduce((p, q) => p + q, 0); let t = -all / 2;
       [...str].forEach((q, i) => { const a = (t + w[i] / 2) / r; t += w[i]; x.save(); x.translate(X(Math.sin(a) * r), Y(cz + Math.cos(a) * r)); x.rotate(-a); x.scale(z, z); x.fillText(q, 0, 0); x.restore(); }); x.restore();
     };
     const rail = (r, w) => { x.beginPath(); x.arc(X(0), Y(cz), r * S, PI / 2 - half, PI / 2 + half); x.lineWidth = w * S; x.stroke(); }, r0 = R + .070 * k, r1 = R + .152 * k;
@@ -117,7 +117,7 @@ function printFelt(kind, line, slots, L) {         // Grundfarbe, Lichtabfall zu
     for (const s of [-1, 1]) { const a = half * s; x.beginPath(); x.moveTo(X(Math.sin(a) * r0), Y(cz + Math.cos(a) * r0)); x.lineTo(X(Math.sin(a) * (r1 + .006)), Y(cz + Math.cos(a) * (r1 + .006))); x.lineWidth = .0020 * S; x.stroke(); }
     arc('BLACKJACK PAYS 3 TO 2', R, .062 * k, '700 40px Bodoni', ink(.62), 2.5);
     arc('Dealer must stand on 17 and must draw to 16', R + .048 * k, .039 * k, '500 40px Bodoni', ink(.44), .6);
-    arc('INSURANCE PAYS 2 TO 1', r0 + .056 * k, .046 * k, '700 40px Bodoni', ink(.56), 3);
+    arc('INSURANCE PAYS 2 TO 1', (r0 + .006 + r1) / 2, .046 * k, '700 40px Bodoni', ink(.56), 3, true);
   }
   const t = T.tex(c); return t;
 }

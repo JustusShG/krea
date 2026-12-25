@@ -76,7 +76,7 @@ async function init() {
 
 const cfg = { poker: { vest: '#0c1626', skin: '#b98f7c' }, blackjack: { vest: '#0b2a22', skin: '#a07458', mirror: true } };
 function setTables() {
-  const ppm = touch ? 1400 : 1800;
+  const ppm = touch ? 1400 : 1800, side = layout(innerWidth / innerHeight, 'poker').tall ? 2.35 : 1.75; OFF.poker = -side; OFF.blackjack = side; view.x = OFF[game];
   for (const k in OFF) {
     L = layout(innerWidth / innerHeight, k);
     const old = tables[k], d = old?.dealer || new Dealer(cfg[k]);
@@ -84,7 +84,7 @@ function setTables() {
     const t = tables[k] = buildTable(k, M, L); t.dealer = d; t.group.position.x = OFF[k]; t.group.add(d.root); scene.add(t.group);
     t.chair = chair(); t.group.add(t.chair);
     const pr = (w, h, x, z) => { const p = new Print(w, h, ppm, M); p.mesh.position.x = x; p.mesh.position.z = z; t.group.add(p.mesh); return p; };
-    t.bal = pr(.98, L.bal[1] * 1.12, 0, L.bal[0]); t.time = pr(.98, L.time[1] * 1.55, 0, L.time[0]); t.figs = pr(...{ row: [.98, .10], grid: [.98, .34], sides: [1.44, .24] }[L.figs[0]], 0, L.figs[1]);
+    t.bal = pr(.98, L.bal[1] * 1.12, 0, L.bal[0]); t.time = pr(.98, L.time[1] * 1.55, 0, L.time[0]); t.figs = pr(...{ row: [.98, .10], grid: [.98, .36], sides: [1.44, .24] }[L.figs[0]], 0, L.figs[1]);
     t.cells = t.slots.map((s) => { const p = pr(L.cw * 1.04, L.ch, s.x, s.z); p.mesh.rotation.y = s.a; return p; }); t.shown = { bal: 0 }; t.key = '';
     paint(k);
   }
@@ -135,7 +135,7 @@ function say(l = store.list(game), a = sums(l)) {
 /* ---------- Kamera ---------- */
 const fr = { z: .8, d: 3, pitch: 1.1 };
 function frame(k) {           // Kragen des Dealers an die Oberkante, ganzer Tisch bis zur Bande ins Bild
-  const L = tables[k].L, h = innerHeight, as = innerWidth / h, th = Math.tan(cam.fov * Math.PI / 360), nav = document.querySelector('nav').offsetTop, o = { pitch: L.tall ? 1.36 : 1.10 };
+  const L = tables[k].L, h = innerHeight, as = innerWidth / h, th = Math.tan(cam.fov * Math.PI / 360), nav = document.querySelector('nav').offsetTop, o = { pitch: L.tall ? 1.26 : 1.10 };
   const top = L.tall ? 1 - 2 * (nav + 34) / h : 1, end = -1 + 2 * (L.tall ? 12 / h : .055), v = V(), y = (z, py, pz) => { cam.position.set(0, Math.sin(o.pitch) * o.d, z + Math.cos(o.pitch) * o.d); cam.lookAt(0, 0, z); cam.updateMatrixWorld(); return v.set(0, py, pz).project(cam).y; };
   for (o.d = L.W / 2 / (th * as) * (as < 1.4 && !L.tall ? .80 + .20 * (as - 1.12) / .28 : 1); o.d < 9; o.d *= 1.015) { let lo = -1, hi = 3; for (let i = 0; i < 26; i++) { o.z = (lo + hi) / 2; y(o.z, .262, .135) > top ? hi = o.z : lo = o.z; } if (y(o.z, -.05, L.B + .075) > end) break; }
   return o;
@@ -221,11 +221,11 @@ document.querySelector('nav').onkeydown = (e) => { if (e.key === 'ArrowRight' ||
 /* ---------- Karte ---------- */
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, date = (s) => { const [y, m, d] = s.split('-'); return new Date(y, m - 1, d, 12); };
 const dayLong = (s) => date(s).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-const dayShort = (s) => { const n = new Date(), y = new Date(); y.setDate(y.getDate() - 1); if (s === iso(n)) return 'Heute'; if (s === iso(y)) return 'Gestern'; const d = date(s); return d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
+const dayShort = (s, month = 'long') => { const n = new Date(), y = new Date(); y.setDate(y.getDate() - 1); if (s === iso(n)) return 'Heute'; if (s === iso(y)) return 'Gestern'; const d = date(s); return d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month, ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
 const turn = document.querySelector('#card .turn'), card = $('card');
 let cur = null, touched = false, back = null, calM = null, flying = false;
 
-function setDay(s) { if (s > iso(new Date())) return; cur.date = s; $('dayText').textContent = s ? dayShort(s) : 'Ohne Datum'; $('dayText').classList.toggle('off', !s); for (const i of ['prev', 'next', 'noDay']) $(i).hidden = !s; $('next').disabled = s >= iso(new Date()); if ($('cal').classList.contains('on')) drawCal(); }
+function setDay(s) { if (s > iso(new Date())) return; cur.date = s; $('dayText').textContent = s ? dayShort(s, 'short') : 'Ohne Datum'; $('dayText').classList.toggle('off', !s); for (const i of ['prev', 'next', 'noDay']) $(i).hidden = !s; $('next').disabled = s >= iso(new Date()); if ($('cal').classList.contains('on')) drawCal(); }
 const step = (n) => { touched = true; const d = date(cur.date); d.setDate(d.getDate() + n); calM = null; setDay(iso(d)); };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('noDay').onclick = () => { touched = true; setDay(''); $('cal').classList.remove('on'); $('dayText').setAttribute('aria-expanded', false); draft(); };
