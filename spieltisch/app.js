@@ -30,7 +30,7 @@ function tick(t) {
 const kill = (o) => { tweens = tweens.filter((w) => w.o !== o || (w.done?.(), false)); };
 
 /* ---------- Bühne ---------- */
-let L, R, scene, cam, lamp, rim, aux, M, tables = {}, game = 'poker', ready = false, view = { x: OFF.poker, dolly: 0, lamp: 0 }, ptr = { x: 0, y: 0, tx: 0, ty: 0 }, busy = 0;
+let L, R, scene, cam, lamp, rim, aux, M, tables = {}, game = 'poker', ready = false, view = { x: OFF.poker, dolly: 0, lamp: 0, page: 0 }, ptr = { x: 0, y: 0, tx: 0, ty: 0 }, busy = 0;
 
 // weiche Halbschatten: nah am Objekt scharf, weiter weg weich
 {
@@ -38,9 +38,9 @@ let L, R, scene, cam, lamp, rim, aux, M, tables = {}, game = 'poker', ready = fa
   C.shadowmap_pars_fragment = s.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
     float ign = 6.28318 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
     const float nr = .7, fr = 5.; float zr = nr*fr/(fr - shadowCoord.z*(fr-nr)), zb = 0., cb = 0.;
-    for (int i = 0; i < 12; i++) { float r = sqrt((float(i)+.5)/12.), th = float(i)*2.39996+ign; float z = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + r*.020*vec2(cos(th),sin(th)))); if (z < shadowCoord.z - .0006 - r*.017) { zb += nr*fr/(fr - z*(fr-nr)); cb++; } }
+    for (int i = 0; i < ${touch ? 8 : 12}; i++) { float r = sqrt((float(i)+.5)/${touch ? 8 : 12}.), th = float(i)*2.39996+ign; float z = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + r*.020*vec2(cos(th),sin(th)))); if (z < shadowCoord.z - .0006 - r*.017) { zb += nr*fr/(fr - z*(fr-nr)); cb++; } }
     if (cb < .5) { shadow = 1.; } else { zb /= cb; float pen = clamp((zr-zb)/zb*.085, .0016, .024); shadow = 0.;
-      for (int i = 0; i < ${touch ? 18 : 36}; i++) { float r = sqrt((float(i)+.5)/${touch ? 18 : 36}.), th = float(i)*2.39996+ign; shadow += texture2DCompare(shadowMap, shadowCoord.xy + r*pen*vec2(cos(th),sin(th)), shadowCoord.z - .0003 - r*pen*.95); } shadow = mix(1., shadow/${touch ? 18 : 36}., smoothstep(0., 4., cb)); }
+      for (int i = 0; i < ${touch ? 16 : 36}; i++) { float r = sqrt((float(i)+.5)/${touch ? 16 : 36}.), th = float(i)*2.39996+ign; shadow += texture2DCompare(shadowMap, shadowCoord.xy + r*pen*vec2(cos(th),sin(th)), shadowCoord.z - .0003 - r*pen*.95); } shadow = mix(1., shadow/${touch ? 16 : 36}., smoothstep(0., 4., cb)); }
   ` + s.slice(b);
 }
 
@@ -69,7 +69,7 @@ async function init() {
 
   await loadDealer();
   setTables();
-  ready = true; fit(); addEventListener('resize', () => { if (layout(innerWidth / innerHeight).tall !== L.tall) setTables(); fit(); });
+  ready = true; fit(); addEventListener('resize', () => { if (layout(innerWidth / innerHeight).tall !== L.tall) { setTables(); fit(true); } else if (!(touch && document.body.classList.contains('open'))) fit(); }); R.domElement.addEventListener('webglcontextrestored', () => setTimeout(() => fit(true), 50));
   if (window.__hold) return;
   loop();
 }
@@ -81,9 +81,10 @@ function setTables() {
     L = layout(innerWidth / innerHeight, k);
     const old = tables[k], d = old?.dealer || new Dealer(cfg[k]);
     if (old) { scene.remove(old.group); old.group.remove(d.root); old.group.traverse((o) => { o.geometry?.dispose(); if (o.material && !Object.values(M).includes(o.material)) for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose(); } }); }
-    const t = tables[k] = buildTable(k, M, L); t.dealer = d; t.group.position.x = OFF[k]; t.group.add(d.root); scene.add(t.group);
-    t.chair = chair(); t.group.add(t.chair);
-    const pr = (w, h, x, z) => { const p = new Print(w, h, ppm, M); p.mesh.position.x = x; p.mesh.position.z = z; t.group.add(p.mesh); return p; };
+    const t = tables[k] = buildTable(k, M, L); t.dealer = d; d.root.userData.live = 1; t.group.position.x = OFF[k]; t.group.add(d.root); scene.add(t.group);
+    t.chair = chair(); t.chair.userData.live = 1; t.group.add(t.chair);
+    t.catch = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#01060a', opacity: .74, depthWrite: false })); t.catch.position.set(0, .0008, .71); t.catch.receiveShadow = true; t.catch.userData.live = 1; t.catch.renderOrder = 1; t.group.add(t.catch);
+    const pr = (w, h, x, z) => { const p = new Print(w, h, ppm, M); p.mesh.position.x = x; p.mesh.position.z = z; p.mesh.userData.live = p.mesh.userData.ink = 1; if (touch && L.tall) p.mesh.receiveShadow = false; t.group.add(p.mesh); return p; };
     t.bal = pr(.98, L.bal[1] * 1.12, 0, L.bal[0]); t.time = pr(.98, L.time[1] * 1.55, 0, L.time[0]); t.figs = pr(...{ row: [.98, .10], grid: [.98, .36], sides: [1.44, .24] }[L.figs[0]], 0, L.figs[1]);
     t.cells = t.slots.map((s) => { const p = pr(L.cw * 1.04, L.ch, s.x, s.z); p.mesh.rotation.y = s.a; return p; }); t.shown = { bal: 0 }; t.key = '';
     paint(k);
@@ -122,7 +123,7 @@ function paint(k, fresh) {    // ganzen Tisch neu beschriften; "fresh" = gerade 
     if (fresh && i === hit) { p.u.uR.value = 0; to(p.u.uR, { value: 1 }, 1.25, E.sine, .62); }
     else if (shift) { const q = t.slots[i + 1], o = t.slots[i]; if (q) { p.mesh.position.set(q.x, p.mesh.position.y, q.z); p.mesh.rotation.y = q.a; to(p.mesh.position, { x: o.x, z: o.z }, .9, E.io); to(p.mesh.rotation, { y: o.a }, .9, E.io); } }
   });
-  t.n = last.length; t.key = key; t.bin = last;
+  t.ink = (t.ink || 0) + 1; t.wet = fresh ? now() + 3 : 0; t.n = last.length; t.key = key; t.bin = last;
   const go = Math.abs(t.shown.bal - a.bal) > 0 && fresh && k === game;
   kill(t.shown); if (go) { t.count = true; to(t.shown, { bal: a.bal }, 1.7, E.out, .7).then(() => { t.count = false; drawBal(t, a.bal); }); } else { t.shown.bal = a.bal; t.count = false; drawBal(t, a.bal); }
   if (k === game) { say(l, a); }
@@ -135,14 +136,15 @@ function say(l = store.list(game), a = sums(l)) {
 /* ---------- Kamera ---------- */
 const fr = { z: .8, d: 3, pitch: 1.1 };
 function frame(k) {           // Kragen des Dealers an die Oberkante, ganzer Tisch bis zur Bande ins Bild
+  if (flat.on && flat.pages[k]) return { ...flat.pages[k].fr };
   const L = tables[k].L, h = innerHeight, as = innerWidth / h, th = Math.tan(cam.fov * Math.PI / 360), nav = document.querySelector('nav').offsetTop, o = { pitch: L.tall ? 1.26 : 1.10 };
   const top = L.tall ? 1 - 2 * (nav + 34) / h : 1, end = -1 + 2 * (L.tall ? 12 / h : .055), v = V(), y = (z, py, pz) => { cam.position.set(0, Math.sin(o.pitch) * o.d, z + Math.cos(o.pitch) * o.d); cam.lookAt(0, 0, z); cam.updateMatrixWorld(); return v.set(0, py, pz).project(cam).y; };
   for (o.d = L.W / 2 / (th * as) * (as < 1.4 && !L.tall ? .80 + .20 * (as - 1.12) / .28 : 1); o.d < 9; o.d *= 1.015) { let lo = -1, hi = 3; for (let i = 0; i < 26; i++) { o.z = (lo + hi) / 2; y(o.z, .262, .135) > top ? hi = o.z : lo = o.z; } if (y(o.z, -.05, L.B + .075) > end) break; }
   return o;
 }
-function fit() {
-  const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = 27; cam.updateProjectionMatrix();
-  L = tables[game].L; document.body.classList.toggle('tall', L.tall); kill(fr); Object.assign(fr, frame(game)); place(true); hot();
+function fit(force) {
+  const w = innerWidth, h = innerHeight; if (force !== true && fit.w === w && fit.h === h) return; fit.w = w; fit.h = h; L = tables[game].L; R.setPixelRatio(Math.min(devicePixelRatio, touch && L.tall ? flat.dpr : 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = 27; cam.updateProjectionMatrix();
+  document.body.classList.toggle('tall', L.tall); kill(fr); flat.pages = flat.pages || {}; bake(); view.x = OFF[game]; L = tables[game].L; Object.assign(fr, frame(game)); place(true); hot();
   const [a] = scr(-.36, .1, .1), [b] = scr(.36, .1, .1); document.querySelector('nav').style.columnGap = Math.min(b - a, innerWidth - 36 - 2 * $('tab-blackjack').offsetWidth) + 'px';
 }
 function place(still) {
@@ -159,29 +161,84 @@ function hot() {
   (tables[game].bin || []).forEach((s, i) => { const b = document.createElement('button'), c = tables[game].slots[i]; b.className = 'cell'; b.setAttribute('aria-label', `Session ${s.date ? 'vom ' + dayLong(s.date) : 'ohne Datum'}, ${euro(s.buyOut - s.buyIn)}, bearbeiten`); b.onclick = () => openForm(s, b); $('hot').append(b); { const C = Math.cos(c.a), S = Math.sin(c.a); put(b, [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => [c.x + i * L.cw / 2 * C + j * L.ch / 2 * S, 0, c.z - i * L.cw / 2 * S + j * L.ch / 2 * C])); } });
   view.x = vx; Object.assign(fr, vf); place();
 }
+function lights(L, k = view.lamp) {
+  const far = L.B - 1.365; lamp.position.set(view.x - (L.tall ? .40 : .62), 2.30 + far * .25, 1.02 + far * .30); lamp.target.position.set(view.x, 0, .66 + far * .42); lamp.angle = .62; lamp.intensity = (16 + far * 5) * k;
+  rim.position.set(view.x + 1.5, 1.7, -1.5); rim.target.position.set(view.x, .1, .3); rim.intensity = 1.8 * k;
+  aux.position.set(view.x + .3, 2.2, 2.6); aux.target.position.set(view.x, .1, .1); aux.intensity = .42 * k; scene.environmentIntensity = .10 + .40 * k;
+}
+function live(T_, t) {
+  T_.dealer.update(t); const q = T_.dealer.st, c = T_.ch ??= { x: 0, z: 0, a: 0, ride: 1 }; if (c.ride) { c.x = q.x; c.z = q.z; c.a = q.turn; }
+  T_.chair.position.set(c.x, 0, c.z); T_.chair.rotation.y = c.a; if (T_.count) drawBal(T_, T_.shown.bal);
+}
 function render(t) {
-  tick(t); ptr.x += (ptr.tx - ptr.x) * .045; ptr.y += (ptr.ty - ptr.y) * .045; place();
-  const far = L.B - 1.365; lamp.position.set(view.x - (L.tall ? .40 : .62), 2.30 + far * .25, 1.02 + far * .30); lamp.target.position.set(view.x, 0, .66 + far * .42); lamp.angle = L.tall ? .62 : .62; lamp.intensity = (16 + far * 5) * view.lamp;
-  rim.position.set(view.x + 1.5, 1.7, -1.5); rim.target.position.set(view.x, .1, .3); rim.intensity = 1.8 * view.lamp;
-  aux.position.set(view.x + .3, 2.2, 2.6); aux.target.position.set(view.x, .1, .1); aux.intensity = .42 * view.lamp;
-  scene.environmentIntensity = .10 + .40 * view.lamp;
-  for (const k in tables) { const T_ = tables[k], on = Math.abs(view.x - OFF[k]) < 3.3; T_.group.visible = on; if (on) { T_.dealer.update(t); { const q = T_.dealer.st, c = T_.ch ??= { x: 0, z: 0, a: 0, ride: 1 }; if (c.ride) { c.x = q.x; c.z = q.z; c.a = q.turn; } T_.chair.position.set(c.x, 0, c.z); T_.chair.rotation.y = c.a; } } if (T_.count) drawBal(T_, T_.shown.bal); }
+  tick(t); if (flat.on) return renderFlat(t);
+  ptr.x += (ptr.tx - ptr.x) * .045; ptr.y += (ptr.ty - ptr.y) * .045; place(); lights(L);
+  for (const k in tables) { const T_ = tables[k], on = Math.abs(view.x - OFF[k]) < 3.3; T_.group.visible = on; if (on) live(T_, t); }
   R.render(scene, cam);
 }
-function loop() { requestAnimationFrame(loop); if (!document.hidden) render(now()); }
-window.__app = { draw: () => R.render(scene, cam), render: (t) => { window.__clock = t; render(t); }, tables, view, get cam() { return cam; }, store };
+
+/* ---------- Handy: Tisch einmal in voller Qualität malen, danach pro Bild nur noch Dealer und Schrift ----------
+   Ebene 0: beweglich. Ebene 1: fest (Tisch, Boden, Chips). Ebene 2: feste Teile, die den Dealer verdecken. */
+const flat = { on: false, pages: {}, dpr: 2.5 }, GAP = .16, NIGHT = new THREE.Color('#050a12');
+function bake() {
+  flat.on = touch && L.tall; for (const k in flat.pages) { flat.pages[k].tex.dispose(); flat.pages[k].full?.dispose(); } flat.pages = {}; $('seam').hidden = !flat.on;
+  for (const k in tables) tables[k].catch.visible = flat.on;
+  if (!flat.on) { scene.background = NIGHT; cam.layers.enableAll(); return; }
+  if (!flat.quad) {
+    flat.scene = new THREE.Scene(); flat.dummy = new THREE.Camera();
+    flat.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: null }, s: { value: 0 }, z: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'uniform float s, z; varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy * z + vec2(s, 0.), 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main() { gl_FragColor = vec4(texture2D(t, v).rgb, 1.); }' }));
+    flat.quad.frustumCulled = false; flat.scene.add(flat.quad); flat.occ = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+  }
+  const mark = (o, l) => { o.layers.set(o.userData.ink ? 3 : l ? 1 : 0); if (l && o.userData.occ) o.layers.enable(2); for (const c of o.children) mark(c, l && !c.userData.live); };
+  for (const o of scene.children) o.isLight ? o.layers.enableAll() : mark(o, true);
+  shadowSize(3072); scene.background = NIGHT; cam.layers.set(1); R.autoClear = true; const vx = view.x;
+  for (const k in tables) {
+    for (const n in tables) tables[n].group.visible = n === k;
+    view.x = OFF[k]; const f = frame(k); Object.assign(fr, f); place(true); lights(tables[k].L, 1); R.render(scene, cam);
+    const tex = grab(); flat.pages[k] = { tex, fr: f }; tables[k].felt.map.dispose();
+  }
+  scene.background = null; shadowSize(1024); view.x = vx; view.page = game === 'poker' ? 0 : 1; view.lamp = 1;
+}
+function grab(old) { const c = R.domElement, t = old || new THREE.FramebufferTexture(c.width, c.height); if (!old) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; } R.copyFramebufferToTexture(t); return t; }
+function shadowSize(n) { lamp.shadow.mapSize.set(n, n); lamp.shadow.map?.dispose(); lamp.shadow.map = null; }
+const CLIP = new THREE.Matrix4();
+function renderFlat(t) {
+  const z = 1 + view.dolly * .07, pg = view.page; R.autoClear = false; R.clear();
+  Object.keys(OFF).forEach((k, i) => {
+    const s = 2 * (i - pg) * (1 + GAP), T_ = tables[k], P = flat.pages[k]; T_.group.visible = false; if (Math.abs(s) >= 2 * z) return;
+    const wet = t < (T_.wet || 0), dry = !wet && P.key === T_.ink;           // Schrift bewegt sich gerade / liegt schon im Bild
+    const q = flat.quad.material.uniforms; q.t.value = dry ? P.full : P.tex; q.s.value = s; q.z.value = z; R.render(flat.scene, flat.dummy);
+    for (const n in tables) tables[n].group.visible = n === k; live(T_, t);
+    for (const n of ['trousers', 'shoes']) T_.dealer.parts[n].visible = !!T_.sit;
+    view.x = OFF[k]; Object.assign(fr, P.fr); const dl = view.dolly; view.dolly = 0; place(true); view.dolly = dl; lights(T_.L, 1);
+    cam.projectionMatrix.premultiply(CLIP.set(z, 0, 0, s, 0, z, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    R.shadowMap.autoUpdate = false;
+    if (!dry) { cam.layers.set(3); R.render(scene, cam); if (!wet && s === 0 && z === 1) { P.full = grab(P.full); P.key = T_.ink; } }
+    cam.layers.set(2); scene.overrideMaterial = flat.occ; R.render(scene, cam); scene.overrideMaterial = null;
+    R.shadowMap.autoUpdate = true; cam.layers.set(0); R.render(scene, cam); cam.updateProjectionMatrix();
+  });
+  if (view.x !== OFF[game]) { view.x = OFF[game]; Object.assign(fr, flat.pages[game].fr); place(true); }
+  if (flat.last !== pg) { flat.last = pg; const w = innerWidth, e = $('seam').style; e.transform = `translate3d(${(1 - pg * (1 + GAP) + GAP / 2) * w - w * .5}px,0,0)`; e.opacity = Math.min(1, 5 * Math.max(0, pg * (1 - pg))); }
+}
+// Fällt die Bildrate trotzdem, wird die Auflösung einmal gesenkt statt zu ruckeln
+const beat = { t: 0, n: 0, slow: 0 };
+function pace(ms) { const d = ms - beat.t; beat.t = ms; if (!flat.on || d > 200 || busy || drag) return; beat.n++; if (d > 21) beat.slow++; if (beat.n >= 150) { if (beat.slow > 50 && flat.dpr > 1.5) { flat.dpr -= .5; fit(true); } beat.n = beat.slow = 0; } }
+
+function loop(ms) { requestAnimationFrame(loop); if (!document.hidden) { render(now()); pace(ms || 0); } }
+window.__app = { flat, bake, draw: () => R.render(scene, cam), render: (t) => { window.__clock = t; render(t); }, tables, view, get cam() { return cam; }, store };
 
 /* ---------- Dealer ---------- */
 const D = () => tables[game].dealer.st;
 const REST = { x: 0, y: 0, z: 0, lean: 0, yaw: 0, turn: 0, lap: 1, Lon: 1, Ron: 1, attn: 0, Lx: 0, Ly: 0, Lz: 0, Rx: 0, Ry: 0, Rz: 0, Lcurl: 0, Rcurl: 0, Lyaw: 0, Ryaw: 0, Lroll: 0, Rroll: 0, tapL: 0, tapR: 0, FLx: .13, FLy: 0, FLz: .34, FLa: .1, FRx: -.13, FRy: 0, FRz: .28, FRa: -.1 };
-async function sitDown(k) {
+async function sitDown(k, lead = .62, hold) {
   const T_ = tables[k], s = T_.dealer.st, q = Math.PI / 2, zs = -.17; kill(s); T_.sit = true;
   // Er steht seitlich vor dem Stuhl, die rechte Schulter zum Tisch
   T_.ch = { x: 0, z: zs, a: q, ride: 0 };
   Object.assign(s, REST, { x: .43, y: .418, z: zs, turn: q, lap: 0, Lon: 0, Ron: 0, lean: .03, Rx: .375, Rz: -.170, Ry: .004, Ryaw: 1.25, FLx: .43, FLz: zs - .11, FLa: q + .08, FRx: .47, FRz: zs + .10, FRa: q - .10 });
+  if (hold) return;
   const step = (f, x, z, a, dur, at) => { to(s, { ['F' + f + 'x']: x, ['F' + f + 'z']: z, ['F' + f + 'a']: a }, dur, E.sine, at); to(s, { ['F' + f + 'y']: .055 }, dur * .45, E.sine, at); to(s, { ['F' + f + 'y']: 0 }, dur * .5, E.sine, at + dur * .48); };
   // 1. Hand an die Tischkante, Hüfte zurück, Oberkörper vor, dann erst absenken
-  const a = .62; to(s, { Ron: 1 }, .62, E.lin, a - .10); to(s, { lean: .70 }, .62, E.sine, a); to(s, { x: .02 }, 1.02, E.sine, a + .02); to(s, { y: 0 }, .92, E.io, a + .16); to(s, { lap: 1 }, .7, E.sine, a + .55);
+  const a = lead; to(s, { Ron: 1 }, .62, E.lin, Math.max(0, a - .10)); to(s, { lean: .70 }, .62, E.sine, a); to(s, { x: .02 }, 1.02, E.sine, a + .02); to(s, { y: 0 }, .92, E.io, a + .16); to(s, { lap: 1 }, .7, E.sine, a + .55);
   to(s, { lean: -.05 }, .62, E.sine, a + .74); to(s, { y: -.012 }, .11, E.sine, a + 1.09); to(s, { y: 0, x: 0 }, .26, E.sine, a + 1.20); to(s, { lean: .02 }, .3, E.sine, a + 1.37);
   // 2. Mit dem Stuhl zum Tisch drehen, Füße setzen nach
   const b = a + 1.50; to(s, { x: 0 }, .01, E.lin, b).then(() => { if (T_.ch) T_.ch.ride = 1; }); to(s, { turn: 0 }, .95, E.sine, b); to(s, { z: -.29 }, .80, E.sine, b); to(s, { yaw: -.10 }, .35, E.sine, b); to(s, { yaw: 0 }, .6, E.sine, b + .40);
@@ -208,15 +265,32 @@ async function idle() {
 $('hotDealer').addEventListener('pointerenter', () => ready && to(D(), { attn: 1 }, .6)); $('hotDealer').addEventListener('pointerleave', () => ready && to(D(), { attn: 0 }, .8));
 
 /* ---------- Reiter ---------- */
-async function go(k, jump) {
+async function go(k, jump, swipe) {
   if (k === game && !jump) return; const id = jump ? 0 : ++busy; game = k;
   for (const n in NAME) { $('tab-' + n).setAttribute('aria-selected', n === k); $('tab-' + n).tabIndex = n === k ? 0 : -1; } say();
   try { localStorage.setItem('spieltisch.tisch', k); } catch { /* egal */ }
-  if (!ready) { busy = 0; return; } hot(); if (jump) { view.x = OFF[k]; return; }
+  if (!ready) { busy = 0; return; } hot(); if (jump) { view.x = OFF[k]; view.page = k === 'poker' ? 0 : 1; return; }
+  if (flat.on) { if (calm) Object.assign(tables[k].dealer.st, REST); else sitDown(k, swipe ? .22 : .34); kill(view); await to(view, { page: k === 'poker' ? 0 : 1 }, swipe ? .48 : .85, swipe ? E.out : E.io); if (busy === id) busy = 0; return; }
   if (calm) Object.assign(tables[k].dealer.st, REST); else sitDown(k); to(view, { lamp: .42 }, .55, E.sine); to(view, { lamp: 1 }, .9, E.sine, .75); { const v = { ...fr }, f = frame(k); Object.assign(fr, v); place(); to(fr, f, 1.5, E.io); } await to(view, { x: OFF[k] }, 1.5, E.io); if (busy === id) { busy = 0; hot(); }
 }
 for (const n in NAME) $('tab-' + n).onclick = () => go(n);
 document.querySelector('nav').onkeydown = (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = e.key === 'ArrowRight' ? 'blackjack' : 'poker'; go(n); $('tab-' + n).focus(); } };
+
+/* Wischen: der Tisch folgt dem Finger */
+let drag = null;
+addEventListener('touchstart', (e) => { drag = null; if (e.touches.length > 1 || !ready || document.body.classList.contains('open') || flying) return; const p = e.touches[0]; drag = { x: p.clientX, y: p.clientY, t: e.timeStamp, lx: p.clientX, v: 0, on: false }; }, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!drag) return; const p = e.touches[0], dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+  if (!drag.on) { if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return; if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } drag.on = true; drag.x = p.clientX; drag.other = game === 'poker' ? 'blackjack' : 'poker'; if (flat.on) { kill(view); drag.base = view.page; if (!calm && !busy) sitDown(drag.other, 0, true); } return; }
+  drag.v = .6 * drag.v + .4 * (p.clientX - drag.lx) / Math.max(1, e.timeStamp - drag.t); drag.lx = p.clientX; drag.t = e.timeStamp;
+  if (flat.on) { let q = drag.base - dx / innerWidth / (1 + GAP); q = q < 0 ? q * .28 : q > 1 ? 1 + (q - 1) * .28 : q; view.page = q; }
+}, { passive: true });
+const drop = () => {
+  const d = drag; drag = null; if (!d?.on) return; swiped = performance.now(); const dx = d.lx - d.x, dir = game === 'poker' ? -1 : 1, far = dx * dir > innerWidth * .24 || d.v * dir > .35;
+  if (far && d.v * dir > -.15) go(d.other, false, true); else if (flat.on) to(view, { page: game === 'poker' ? 0 : 1 }, .42, E.out);
+};
+let swiped = -1e4; addEventListener('touchend', drop); addEventListener('touchcancel', drop);
+addEventListener('click', (e) => { if (performance.now() - swiped < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 /* ---------- Karte ---------- */
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, date = (s) => { const [y, m, d] = s.split('-'); return new Date(y, m - 1, d, 12); };
@@ -307,7 +381,7 @@ function restore(d) { if (!d?.dr || document.body.classList.contains('open')) re
   try { const g = localStorage.getItem('spieltisch.tisch'); if (NAME[g]) game = g; } catch { /* egal */ }
   go(game, true); await Promise.all([document.fonts.load('500 40px Bodoni', '0€'), document.fonts.load('40px Marcellus', 'aä')]);
   store.start(() => { if (ready) { paint('poker'); paint('blackjack'); hot(); } else say(); });
-  try { await init(); view.x = OFF[game]; view.lamp = calm ? 1 : 0; fit(); to(view, { lamp: 1 }, 2.4, E.sine, .15); if (!window.__hold && !calm) idle(); }
+  try { await init(); view.x = OFF[game]; view.lamp = calm ? 1 : 0; fit(); if (!flat.on) to(view, { lamp: 1 }, 2.4, E.sine, .15); if (!window.__hold && !calm) idle(); }
   catch (e) { console.error(e); ready = false; document.body.classList.add('nogl'); Object.assign($('hotDealer').style, { width: '100%', height: '40%', top: '60px' }); $('hint').textContent = 'Der 3D-Tisch lässt sich hier nicht darstellen. Oben antippen, um eine Session einzutragen.'; say(); }
   $('curtain').classList.add('up'); setTimeout(() => $('curtain').remove(), 1800);
   window.claude?.hot?.ready?.(restore);

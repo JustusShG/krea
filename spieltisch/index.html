@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="pik-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -31,7 +31,11 @@ button{cursor:pointer}
 #shade{position:fixed;inset:0;pointer-events:none;background:
   linear-gradient(rgba(4,8,15,.62),rgba(4,8,15,.18) 9%,transparent 18%),
   radial-gradient(120% 95% at 50% 52%,transparent 52%,rgba(3,6,12,.72) 100%)}
-body.tall #shade{background:linear-gradient(rgba(4,8,15,.98),rgba(4,8,15,.90) 60px,rgba(4,8,15,.34) 104px,transparent 160px),radial-gradient(140% 75% at 50% 48%,transparent 60%,rgba(3,6,12,.66) 100%)}
+body.tall{--n:calc(max(16px,env(safe-area-inset-top)) + 22px)}
+body.tall nav{top:var(--n)}
+body.tall #shade{background:linear-gradient(rgba(4,8,15,.94),rgba(4,8,15,.80) calc(var(--n) + 14px),rgba(4,8,15,.52) calc(var(--n) + 50px),rgba(4,8,15,.12) calc(var(--n) + 92px),transparent calc(var(--n) + 130px)),radial-gradient(140% 75% at 50% 50%,transparent 60%,rgba(3,6,12,.62) 100%)}
+#seam{position:fixed;top:0;bottom:0;left:0;width:100vw;pointer-events:none;opacity:0;will-change:transform,opacity;background:linear-gradient(90deg,transparent,rgba(5,10,18,.94) 38%,#050a12 43%,#050a12 57%,rgba(5,10,18,.94) 62%,transparent)}
+#stage,#hot{touch-action:none}html{overscroll-behavior:none}
 #dim{position:fixed;inset:0;background:rgba(3,7,13,.56);opacity:0;pointer-events:none;transition:opacity .7s var(--ease)}
 .open #dim{opacity:1;pointer-events:auto}
 #curtain{position:fixed;inset:0;background:var(--night);display:grid;place-items:center;transition:opacity 1.600s ease;z-index:5}
@@ -116,6 +120,7 @@ input::placeholder{color:rgba(239,232,216,.34);opacity:1}
 </head>
 <body>
 <div id="stage" aria-hidden="true"></div>
+<div id="seam" hidden></div>
 <div id="shade"></div>
 <main id="flat"><b id="flatBal"></b><span id="flatTxt"></span></main>
 <nav role="tablist" aria-label="Tisch">

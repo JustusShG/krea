@@ -96,7 +96,7 @@ const seamAt = (t) => { const j = Math.round(t * 64) + 1; return PAD[j]; };
 
 let cloud = null;
 function printFelt(kind, line, slots, L) {         // Grundfarbe, Lichtabfall zum Rand und feiner Aufdruck
-  const S = L.tall ? 1000 : 1400, W = Math.round(L.fw * S), H = Math.round(L.fd * S), c = T.canvas(W, H), x = c.getContext('2d'), X = (v) => (v + L.fw / 2) * S, Y = (v) => (v - Z0 + .02) * S, poker = kind === 'poker';
+  const S = L.tall ? 1250 : 1400, W = Math.round(L.fw * S), H = Math.round(L.fd * S), c = T.canvas(W, H), x = c.getContext('2d'), X = (v) => (v + L.fw / 2) * S, Y = (v) => (v - Z0 + .02) * S, poker = kind === 'poker';
   if (!cloud) { cloud = T.canvas(256, 256); const q = cloud.getContext('2d'), im = q.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const k = 226 + 52 * T.fbm((i % 256) / 21.3, (i >> 8) / 21.3, 12, 4); im.data.set([k, k, k, 255], i * 4); } q.putImageData(im, 0, 0); }
   x.fillStyle = poker ? '#0d5643' : '#102c57'; x.fillRect(0, 0, W, H);
   x.globalCompositeOperation = 'multiply'; x.imageSmoothingQuality = 'high'; const cs = Math.min(W, H); for (let i = 0; i < W; i += cs) for (let j = 0; j < H; j += cs) x.drawImage(cloud, i, j, cs, cs); x.globalCompositeOperation = 'source-over';
@@ -157,7 +157,7 @@ export function buildTable(kind, M, L) {
   }
   // Holzkante am Dealerplatz
   const x0 = poker ? .47 : L.ab[0] - .024, edge = [new V2(-x0, Z0), new V2(x0, Z0)];
-  const eg = sweep(resample(edge, .02), [[-.022, -.002], [-.020, .003], [-.014, .0062], [.002, .0062], [.010, .002], [.012, -.008], [.010, -.05], [-.02, -.09]], { uv: 2.2 }); add(eg, M.walnut);
+  const eg = sweep(resample(edge, .02), [[-.022, -.002], [-.020, .003], [-.014, .0062], [.002, .0062], [.010, .002], [.012, -.008], [.010, -.05], [-.02, -.09]], { uv: 2.2 }), edgeMesh = add(eg, M.walnut);
 
   // Unterbau
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.24, .34, .68, 64, 1), M.walnut); col.position.set(0, -.42, .78); g.add(col);
@@ -169,6 +169,7 @@ export function buildTable(kind, M, L) {
   const sg = new THREE.ExtrudeGeometry(sp, { depth: .0012, bevelEnabled: true, bevelThickness: .0022, bevelSize: .0024, bevelSegments: 5, curveSegments: 40 }); sg.rotateX(PI / 2);
   const spade = add(sg, M.black); spade.position.set(0, .0032, L.spade[0]);
 
+  g.children.slice(0, 4).forEach((m) => { m.userData.occ = 1; }); g.children.forEach((m) => { if (m === edgeMesh) m.userData.occ = 1; });
   buildTray(g, M, add, poker, L.tall);
   return { group: g, slots, felt, kind, L };
 }
@@ -193,7 +194,7 @@ function buildTray(g, M, add, poker, tall) {
   const n = 7, R = .0192, P = .0412, H = .0033, W = n * P, D = .122, zc = .303, j = (v) => (T.rnd() - .5) * 2 * v;
   const fr = roundedCard(W + .026, D + .026, .010), hole = new THREE.Path(), a = W / 2, b = D / 2; hole.moveTo(-a, -b); hole.lineTo(-a, b); hole.lineTo(a, b); hole.lineTo(a, -b); hole.closePath(); fr.holes.push(hole);
   const fg = new THREE.ExtrudeGeometry(fr, { depth: .013, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 6, curveSegments: 16 }).rotateX(PI / 2), fu = fg.attributes.uv; for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * 3, fu.getY(i) * 3);
-  add(fg, M.walnut).position.set(0, .0155, zc);
+  { const f = add(fg, M.walnut); f.position.set(0, .0155, zc); f.userData.occ = 1; }
   const groove = []; for (let i = 0; i <= 18; i++) { const t = i / 18 * PI; groove.push([-Math.cos(t) * (P / 2 - .0006), .0135 - Math.sin(t) * .0125]); }
   const gm = new THREE.MeshPhysicalMaterial({ color: '#0a1016', roughness: .55, clearcoat: .3, side: THREE.DoubleSide });
   const kinds = [['#e6decb', '#1b3a5c', '1'], ['#93281f', '#ece4d2', '5'], ['#0f5f49', '#ece4d2', '25'], ['#14335f', '#ece4d2', '50'], ['#15181d', '#ece4d2', '100'], ['#5a2350', '#ece4d2', '500'], ['#6b3f24', '#ece4d2', '1000']];

@@ -52,8 +52,8 @@ export class Dealer {
     const inv = meta.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.h[0], -b.h[1], -b.h[2])), sk = new THREE.Skeleton(list, inv);
     const P = (o) => new THREE.MeshPhysicalMaterial(o), cloth = dress(P({ color: '#ece6da', roughness: .82, sheen: .25, sheenRoughness: .5, sheenColor: new THREE.Color('#fff2dd'), side: THREE.DoubleSide })), stiff = dress(P({ color: '#ece6da', roughness: .7, side: THREE.DoubleSide }));
     const mat = { hands: dress(P({ color: skin, roughness: .52, sheen: .3, sheenRoughness: .5, sheenColor: new THREE.Color('#a04a34'), specularIntensity: .7 }), true), shirt: cloth, cuffs: stiff, collar: stiff, links: P({ color: '#030405', roughness: .2, clearcoat: 1 }), buttons: P({ color: '#07090c', roughness: .3, clearcoat: .8 }), vest: dress(P({ color: vest, roughness: .72, sheen: .6, sheenRoughness: .42, sheenColor: new THREE.Color(vest).lerp(new THREE.Color('#8a93a0'), .25), side: THREE.DoubleSide })), bow: dress(P({ color: '#07080b', roughness: .42, sheen: .6, sheenRoughness: .3, sheenColor: new THREE.Color('#3a4250'), side: THREE.DoubleSide })) };
-    mat.trousers = dress(P({ color: '#0a0c11', roughness: .85, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color('#2c3440'), side: THREE.DoubleSide })); mat.shoes = P({ color: '#050506', roughness: .28, clearcoat: .8, clearcoatRoughness: .2 }); mat.neck = mat.hands; mat.head = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    for (const [n, g] of Object.entries(geos)) { const m = new THREE.SkinnedMesh(g, mat[n]); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = n !== 'head'; this.root.add(m); }
+    mat.trousers = dress(P({ color: '#0a0c11', roughness: .85, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color('#2c3440'), side: THREE.DoubleSide })); mat.shoes = P({ color: '#050506', roughness: .28, clearcoat: .8, clearcoatRoughness: .2 }); mat.neck = mat.hands; mat.eyes = P({ color: '#241c18', roughness: .2 }); mat.hair = dress(P({ color: '#1b120d', roughness: .46, sheen: .5, sheenRoughness: .35, sheenColor: new THREE.Color('#6a4a34'), side: THREE.DoubleSide })); this.parts = {};
+    for (const [n, g] of Object.entries(geos)) { const m = new THREE.SkinnedMesh(g, mat[n]); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; this.root.add(m); this.parts[n] = m; }
     this.arm = {};
     for (const s of ['L', 'R']) {
       const S = B['up1.' + s].h, E = B['lo1.' + s].h, W = B['hand.' + s].h, u = E.clone().sub(S), f = W.clone().sub(E), hinge = u.clone().cross(f).normalize(), sw = W.clone().sub(S), pole = u.clone().addScaledVector(sw, -u.dot(sw) / sw.lengthSq()).normalize();
@@ -69,7 +69,7 @@ export class Dealer {
     const lean = st.lean + st.attn * .045 + br * .006, yaw = st.yaw + sway * .010;
     B.hips.P.copy(B.hips.h);
     set('hips', Q().setFromAxisAngle(X, lean * .6));
-    const chest = Q().setFromAxisAngle(Y, yaw).multiply(Q().setFromAxisAngle(X, lean)).multiply(Q().setFromAxisAngle(Zz, sway * .005)); set('chest', chest); set('neck', chest);
+    const chest = Q().setFromAxisAngle(Y, yaw).multiply(Q().setFromAxisAngle(X, lean)).multiply(Q().setFromAxisAngle(Zz, sway * .005)); set('chest', chest); set('neck', chest.clone().multiply(Q().setFromAxisAngle(X, .10 + .02 * Math.sin(ph * .29) + st.attn * -.05)).multiply(Q().setFromAxisAngle(Y, .07 * Math.sin(ph * .21))));
     for (const s of ['L', 'R']) {
       const a = this.arm[s], sg = s === 'L' ? 1 : -1, on = clamp(st[s + 'on']), e = smooth(on), n = (k) => n + '.' + s;
       const clav = Q().setFromAxisAngle(Zz, sg * (br * .010 + st.attn * .02)).multiply(chest); set('clav.' + s, clav);
